@@ -4,6 +4,7 @@ Run with: python -m unittest
 """
 
 import unittest
+from unittest.mock import patch
 
 import numpy as np
 import pandas as pd
@@ -44,6 +45,23 @@ class HealthTest(unittest.TestCase):
     def test_future_recordings_do_not_change_the_result(self):
         run = simulated_run(200, failing=True)
         self.assertEqual(health.assess(run, 150), health.assess(run[run["minutes"] <= 150], 150))
+
+    def test_act_time_counts_only_the_current_period(self):
+        history = pd.DataFrame({
+            "minutes": [50, 51, 52, 53, 54, 55],
+            "status": ["act", "act", "watch", "act", "act", "act"],
+        })
+        self.assertEqual(health.minutes_in_act(history), 2)
+        self.assertIsNone(health.minutes_in_act(history.iloc[:3]))
+
+    def test_recommendation_does_not_depend_on_the_margin(self):
+        run = simulated_run(200, failing=True)
+        with_margin = health.assess(run, 190)
+        with patch("health.estimate_margin", return_value=None):
+            without_margin = health.assess(run, 190)
+        self.assertIsNotNone(with_margin.margin)
+        self.assertEqual(with_margin.status, without_margin.status)
+        self.assertEqual(with_margin.recommendation, without_margin.recommendation)
 
 
 if __name__ == "__main__":

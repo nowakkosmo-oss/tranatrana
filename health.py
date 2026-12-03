@@ -108,8 +108,9 @@ class Assessment:
     baseline: float | None
     baseline_spread: float | None
     ratio: float | None  # vibration / baseline
-    margin: Margin | None  # None means it cannot be estimated
+    act_minutes: float | None  # time in "act" without interruption, None if not in "act"
     recommendation: str
+    margin: Margin | None  # experimental, never used for status or recommendation
 
 
 def estimate_margin(history: pd.DataFrame) -> Margin | None:
@@ -129,17 +130,38 @@ def estimate_margin(history: pd.DataFrame) -> Margin | None:
     return Margin(raw / CORRECTION_LOW, raw / CORRECTION_MID, raw / CORRECTION_HIGH)
 
 
-def recommend(status: str, margin: Margin | None) -> str:
-    """Fixed rules that turn the computed status into advice."""
-    if status == "learning":
-        return "Collecting the healthy baseline. No advice yet."
-    if status == "healthy":
-        return "Keep the bearing in use. Vibration is close to its healthy baseline."
-    if status == "watch":
-        return "Keep running, check more often and plan a replacement for the next planned stop."
-    if margin is None:
-        return "Inspect the bearing as soon as possible. Vibration is high."
-    return "Replace the bearing at the earliest safe stop. Vibration is high and rising."
+# Fixed rules: the advice depends only on the status, never on the margin.
+RECOMMENDATIONS = {
+    "learning": "Wait for the healthy baseline. No advice yet.",
+    "healthy": "Keep the bearing in use. No replacement needed now.",
+    "watch": "Keep running, check more often and plan an inspection at the next planned stop.",
+    "act": "Inspect the bearing at the earliest safe stop and have a replacement ready.",
+}
+
+
+def add_status(history: pd.DataFrame, baseline: float) -> pd.DataFrame:
+    """Add the ratio to baseline and the status of every recording."""
+    history = history.copy()
+    history["ratio"] = history["smoothed"] / baseline
+    history["status"] = np.select(
+        [
+            history["minutes"] < BASELINE_END_MIN,
+            history["ratio"] >= ACT_RATIO,
+            history["ratio"] >= WATCH_RATIO,
+        ],
+        ["learning", "act", "watch"],
+        default="healthy",
+    )
+    return history
+
+
+def minutes_in_act(history: pd.DataFrame) -> float | None:
+    """Minutes since the current, unbroken "act" period started."""
+    if history["status"].iloc[-1] != "act":
+        return None
+    not_act = history.loc[history["status"] != "act", "minutes"]
+    start = history.loc[history["minutes"] > not_act.iloc[-1], "minutes"].iloc[0]
+    return history["minutes"].iloc[-1] - start
 
 
 def assess(run: pd.DataFrame, now: float) -> Assessment:
@@ -147,12 +169,22 @@ def assess(run: pd.DataFrame, now: float) -> Assessment:
     history = add_vibration(run[run["minutes"] <= now])
     vibration = history["smoothed"].iloc[-1]
     if now < BASELINE_END_MIN:
-        return Assessment("learning", vibration, None, None, None, None, recommend("learning", None))
+        return Assessment(
+            "learning", vibration, None, None, None, None, RECOMMENDATIONS["learning"], None
+        )
 
     healthy = history.loc[history["minutes"].between(RUN_IN_MIN, BASELINE_END_MIN), "vibration"]
     baseline = healthy.median()
     spread = 1.4826 * (healthy - baseline).abs().median()  # MAD, comparable to a std
-    ratio = vibration / baseline
-    status = "act" if ratio >= ACT_RATIO else "watch" if ratio >= WATCH_RATIO else "healthy"
-    margin = estimate_margin(history) if status != "healthy" else None
-    return Assessment(status, vibration, baseline, spread, ratio, margin, recommend(status, margin))
+    history = add_status(history, baseline)
+    status = history["status"].iloc[-1]
+    return Assessment(
+        status=status,
+        vibration=vibration,
+        baseline=baseline,
+        baseline_spread=spread,
+        ratio=history["ratio"].iloc[-1],
+        act_minutes=minutes_in_act(history),
+        recommendation=RECOMMENDATIONS[status],
+        margin=estimate_margin(history) if status != "healthy" else None,
+    )
