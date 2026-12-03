@@ -55,7 +55,7 @@ All three ran at 1800 rpm and 4000 N.
 | `Learning_set/Bearing1_1` | Tuning | 2803 (7.8 h) | 224 MB |
 | `Full_Test_Set/Bearing1_3` | **Held out** | 2375 (6.6 h) | 195 MB |
 
-Do not plot or analyse `Bearing1_3` until the method and its settings are committed. Otherwise the reported error will look better than it really is.
+`Bearing1_3` was analysed only after the method and its settings were committed, see [results.md](results.md). It has now been seen, so a changed method needs a new held-out bearing.
 
 ## File format
 
@@ -71,9 +71,9 @@ Each `acc_NNNNN.csv` file is one 0.1 s recording with 2560 rows and no header. S
 
 **`Bearing1_2`, every file:** 871 recordings with no missing numbers, all 2560 × 6, no empty values, and exactly 10 s between recordings. Average RMS vibration rose from 0.42 g (horizontal) and 0.48 g (vertical) in the first 5 minutes to 1.89 g and 3.27 g in the last five recordings.
 
-**`Bearing1_1`, 19 sampled recordings:** horizontal RMS rises gradually, from about 0.3 g to over 5 g.
+**`Bearing1_1`, every file:** 2803 recordings. Horizontal RMS rises gradually, from about 0.3 g to over 5 g. Recordings 2121 and 2122 have a wrong clock time, but their vibration values fit their neighbours. We therefore calculate time from the file number, 10 s per recording.
 
-**`Bearing1_3`, file count only:** 2375 recordings match the organisers' figures (1802 recordings plus 5730 s of remaining life).
+**`Bearing1_3`:** 2375 recordings match the organisers' figures (1802 recordings plus 5730 s of remaining life).
 
 ## Limitations
 
