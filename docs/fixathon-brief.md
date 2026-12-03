@@ -82,8 +82,8 @@ https://aelia.se/fixathon/fixathon_engine_maintenance.html
 
 The catalogue files are downloaded from Google Drive into the repo:
 
-- `data/` – Excel Data Source Register (tabs: README, Sources, Verified Datasets, Link Validation)
-- `data/` – CSV Dataset Catalogue (same 47 entries as the Verified Datasets tab)
+- `data/Fixathon_2026_Data_Source_Register_v03.xlsx` – Excel Data Source Register (tabs: README, Sources, Verified Datasets, Link Validation)
+- `data/Fixathon_2026_Verified_Datasets_v03.csv` – CSV Dataset Catalogue (same 47 entries as the Verified Datasets tab)
 
 Match on `source_id` to trace an entry back to its original reference. The Link Validation tab lists tested API requests, alternative access routes and known access issues.
 
