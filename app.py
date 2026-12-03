@@ -4,7 +4,7 @@ import streamlit as st
 
 st.set_page_config(page_title="Elpris idag", page_icon="⚡")
 
-st.title("⚡ Elpris under dygnet")
+st.title("⚡ Axels elpriskoll")
 st.caption("Påhittad exempeldata, öre/kWh per timme")
 
 # Påhittad elprisdata: lågt på natten, toppar på morgonen och kvällen
