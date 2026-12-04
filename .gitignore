@@ -1,1 +1,7 @@
 .venv/
+
+# Raw sensor data: large, download it with the commands in docs/data.md
+data/raw/
+
+# Python cache files
+__pycache__/
